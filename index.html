@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>現場の困りごとガチャ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Kosugi+Maru&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#fdf6e3;
+    --ink:#222018;
+    --navy:#2b4a6f;
+    --red:#d6453a;
+    --yellow:#f5c518;
+    --green:#3c9a5f;
+    --line:#222018;
+    --shadow:6px 6px 0 var(--ink);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Kosugi Maru',-apple-system,'Hiragino Maru Gothic ProN',sans-serif;
+    background:var(--cream);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 4px);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:18px 14px 60px;
+  }
+  .pix{font-family:'DotGothic16',monospace;}
+  header{
+    text-align:center;
+    margin:6px 0 18px;
+    width:100%;
+    max-width:520px;
+  }
+  header h1{
+    font-family:'DotGothic16',monospace;
+    font-size:clamp(22px,6.5vw,34px);
+    margin:0;
+    color:var(--navy);
+    text-shadow:3px 3px 0 var(--yellow);
+    letter-spacing:1px;
+  }
+  header .sub{
+    display:inline-block;
+    margin-top:8px;
+    font-size:13px;
+    background:var(--ink);
+    color:var(--cream);
+    padding:4px 12px;
+    border-radius:20px;
+  }
+  .screen{
+    width:100%;
+    max-width:520px;
+    display:none;
+    animation:pop .25s ease;
+  }
+  .screen.active{display:block;}
+  @keyframes pop{from{transform:translateY(8px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+
+  .card{
+    background:#fff;
+    border:3px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:18px 16px;
+    margin-bottom:16px;
+  }
+  .label{font-size:14px;font-weight:bold;color:var(--navy);margin:0 0 8px;}
+  textarea,input[type=text],input[type=date]{
+    width:100%;
+    font-family:inherit;
+    font-size:16px;
+    border:2px solid var(--line);
+    border-radius:10px;
+    padding:11px 12px;
+    background:var(--cream);
+    color:var(--ink);
+    resize:vertical;
+  }
+  textarea{min-height:80px;}
+  .btn{
+    font-family:'DotGothic16',monospace;
+    display:block;
+    width:100%;
+    border:3px solid var(--line);
+    border-radius:12px;
+    padding:14px;
+    font-size:18px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .05s, box-shadow .05s;
+    margin-top:6px;
+  }
+  .btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink);}
+  .btn-red{background:var(--red);color:#fff;}
+  .btn-navy{background:var(--navy);color:#fff;}
+  .btn-yellow{background:var(--yellow);color:var(--ink);}
+  .btn-green{background:var(--green);color:#fff;}
+  .btn-ghost{background:#fff;color:var(--ink);box-shadow:4px 4px 0 var(--ink);font-size:15px;}
+  .btn-sm{font-size:14px;padding:10px;box-shadow:4px 4px 0 var(--ink);}
+
+  .trouble-tag{
+    display:inline-block;
+    background:var(--yellow);
+    border:2px solid var(--line);
+    border-radius:8px;
+    padding:6px 10px;
+    font-size:14px;
+    margin-bottom:12px;
+    word-break:break-word;
+  }
+
+  /* roulette */
+  .wheel-wrap{position:relative;width:min(86vw,320px);height:min(86vw,320px);margin:8px auto 14px;}
+  .pointer{
+    position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+    width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;
+    border-top:26px solid var(--red);z-index:5;
+    filter:drop-shadow(2px 2px 0 var(--ink));
+  }
+  .wheel{
+    width:100%;height:100%;border-radius:50%;
+    border:6px solid var(--ink);
+    box-shadow:var(--shadow);
+    transition:transform 4.2s cubic-bezier(.17,.67,.21,1);
+    position:relative;
+  }
+  .wheel .seg-label{
+    position:absolute;top:50%;left:50%;
+    font-family:'DotGothic16',monospace;
+    font-size:13px;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.5);
+    transform-origin:0 0;white-space:nowrap;
+  }
+  .hub{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:54px;height:54px;border-radius:50%;background:#fff;border:4px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:22px;z-index:4;
+  }
+
+  .stamp{
+    text-align:center;font-family:'DotGothic16',monospace;
+    font-size:clamp(30px,10vw,46px);color:var(--red);
+    text-shadow:3px 3px 0 var(--yellow);
+    margin:4px 0 6px;
+    transform:rotate(-6deg);
+    animation:stampin .3s ease;
+  }
+  @keyframes stampin{from{transform:scale(2) rotate(-6deg);opacity:0;}to{transform:scale(1) rotate(-6deg);opacity:1;}}
+  .qbox{font-size:19px;line-height:1.6;text-align:center;margin:6px 4px 14px;font-weight:bold;}
+
+  .ans-item{border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff;display:flex;gap:10px;align-items:flex-start;cursor:pointer;}
+  .ans-item.sel{background:var(--yellow);}
+  .ans-item input{margin-top:4px;}
+  .ans-item .v{font-size:12px;color:var(--navy);font-weight:bold;}
+  .ans-item .a{font-size:15px;margin-top:2px;word-break:break-word;}
+  .ans-item .a:empty::after{content:"（未記入）";color:#999;}
+
+  .progress{text-align:center;font-size:13px;color:var(--navy);margin-bottom:8px;}
+  .row{display:flex;gap:10px;}
+  .row>*{flex:1;}
+  .final-card{background:var(--cream);border:3px dashed var(--line);border-radius:12px;padding:14px;margin-top:6px;}
+  .final-card h3{margin:0 0 4px;font-size:14px;color:var(--red);}
+  .final-card p{margin:0 0 12px;font-size:16px;white-space:pre-wrap;word-break:break-word;}
+  .note{font-size:12px;color:#777;text-align:center;margin-top:14px;line-height:1.6;}
+  .toggle-sound{position:fixed;top:12px;right:12px;background:#fff;border:2px solid var(--line);border-radius:8px;font-size:18px;width:40px;height:40px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);}
+</style>
+</head>
+<body>
+
+<button class="toggle-sound" id="soundBtn" title="音 ON/OFF">🔊</button>
+
+<header>
+  <h1>現場の困りごとガチャ</h1>
+  <div class="sub">答えを出すんやなく、見方を変える</div>
+</header>
+
+<!-- 画面1 -->
+<section class="screen active" id="s1">
+  <div class="card">
+    <p class="label">いま、何に困ってますか？</p>
+    <textarea id="trouble" placeholder="例：シートの間隔がバラバラになる"></textarea>
+  </div>
+  <button class="btn btn-red" id="toWheel">ガチャを回す ▶</button>
+  <p class="note">改善案を配るアプリやないです。<br>「何から考えたらええか分からん」を、ほどく道具。</p>
+</section>
+
+<!-- 画面2：ルーレット -->
+<section class="screen" id="s2">
+  <div class="trouble-tag" id="tag2"></div>
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <div class="wheel" id="wheel"></div>
+    <div class="hub">🎯</div>
+  </div>
+  <button class="btn btn-yellow" id="spinBtn">ガチャ！</button>
+  <p class="progress" id="prog2"></p>
+</section>
+
+<!-- 画面3：視点＋質問＋回答 -->
+<section class="screen" id="s3">
+  <div class="trouble-tag" id="tag3"></div>
+  <div class="stamp" id="stamp"></div>
+  <div class="card">
+    <p class="qbox" id="question"></p>
+    <button class="btn btn-ghost btn-sm" id="otherQ">↻ 同じ視点で別の問い</button>
+    <p class="label" style="margin-top:14px;">思いついたことを、一言でも。</p>
+    <textarea id="answer" placeholder="一言でOK。きれいに書かんでええ。"></textarea>
+  </div>
+  <button class="btn btn-navy" id="saveSpin">この気づきを残して、もう一回 ▶</button>
+  <button class="btn btn-green" id="toSummary" style="margin-top:10px;">まとめる（試すことを決める）→</button>
+  <p class="progress" id="prog3"></p>
+</section>
+
+<!-- 画面4：回答一覧→選ぶ -->
+<section class="screen" id="s4">
+  <div class="card">
+    <p class="label">出た気づき。一番「試せそう」なのを1つ選ぶ。</p>
+    <div id="ansList"></div>
+  </div>
+  <button class="btn btn-green" id="toFinal">これを試す ▶</button>
+  <button class="btn btn-ghost btn-sm" id="backToSpin" style="margin-top:10px;">↻ もう少しガチャを回す</button>
+</section>
+
+<!-- 画面5：心臓＝試すこと -->
+<section class="screen" id="s5">
+  <div class="card">
+    <p class="label">🎯 今日（か、次）試すこと</p>
+    <textarea id="fTry" placeholder="小さく・お金かけず・戻せること"></textarea>
+    <p class="label" style="margin-top:14px;">何が変われば「効いた」？（確認すること）</p>
+    <input type="text" id="fCheck" placeholder="例：間隔のバラつきが減る／○分速くなる">
+    <p class="label" style="margin-top:14px;">結果を見る日</p>
+    <input type="date" id="fDate">
+  </div>
+  <button class="btn btn-red" id="makeCard">改善カードにする ▶</button>
+
+  <div id="cardOut" style="display:none;">
+    <div class="final-card" id="finalCard"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-yellow btn-sm" id="copyCard">📋 コピー</button>
+      <button class="btn btn-navy btn-sm" id="restart">🆕 次の困りごと</button>
+    </div>
+  </div>
+  <p class="note">大事なのは「ええ案が出た」やなくて<br><b>「一つ試した」</b>。そこまで運んでなんぼ。</p>
+</section>
+
+<script>
+// ---- 8視点データ ----
+const PERS = [
+  {key:"人",      color:"#d6453a", stamp:"人！",     qs:["その作業、人によってやり方に差がある？","一番困ってるのは誰？","新しく入った人がつまずくのはどこ？"]},
+  {key:"設備",    color:"#2b4a6f", stamp:"設備！",   qs:["その設備、いつもと違う音や動きせえへん？","治具や道具で防げることは？","設備のせいにしてるけど、ほんまにそう？"]},
+  {key:"方法",    color:"#3c9a5f", stamp:"方法！",   qs:["今のやり方、いつ・なんでこの順番に決まった？","手順を一個減らせるとこは？","ベテランだけがやってる“コツ”は何？"]},
+  {key:"時間",    color:"#e08a1e", stamp:"時間！",   qs:["いつ起きやすい？朝・昼・夜・繁忙期？","起きへん時間帯との違いは？","急いでる時だけ起きてへん？"]},
+  {key:"新人目線",color:"#7d4bbf", stamp:"新人！",   qs:["新人が見たら「なんでこうなん？」と思うとこは？","説明なしでできる作業？できへん作業は？","マニュアルに無いけど必要なことは？"]},
+  {key:"逆転",    color:"#c43a73", stamp:"逆転！",   qs:["わざと問題を悪化させるなら、何をする？","今と逆の順番にしたらどうなる？","その作業を“やめる”としたら何が困る？"]},
+  {key:"他業界",  color:"#1b8a8a", stamp:"他業界！", qs:["コンビニ・飲食・病院やったらどうしてる？","家事で似た困りごとは？どう解決してる？","最新の大工場やったらどうする？"]},
+  {key:"小さく試す",color:"#5a6b1b",stamp:"試す！",  qs:["明日、お金かけずに試せることは？","10分で試せる一歩は？","失敗しても元に戻せる方法は？"]},
+];
+const N = PERS.length, SEG = 360/N;
+
+// ---- 状態 ----
+let state = JSON.parse(localStorage.getItem("genba_gacha")||"null") || {trouble:"", answers:[], landedIdx:null, qIdx:0, selected:null, final:null};
+function save(){ localStorage.setItem("genba_gacha", JSON.stringify(state)); }
+
+// ---- 音（WebAudio・ファイル不要）----
+let soundOn = true, actx=null;
+function beep(freq,dur,type){ if(!soundOn) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type=type||"square"; o.frequency.value=freq; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.06,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur); o.start(); o.stop(actx.currentTime+dur);}catch(e){} }
+document.getElementById("soundBtn").onclick=function(){ soundOn=!soundOn; this.textContent=soundOn?"🔊":"🔇"; if(soundOn) beep(660,.08); };
+
+// ---- 画面切替 ----
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); window.scrollTo(0,0); }
+
+// ---- ホイール描画 ----
+const wheel=document.getElementById("wheel");
+function buildWheel(){
+  const stops = PERS.map((p,i)=>`${p.color} ${i*SEG}deg ${(i+1)*SEG}deg`).join(",");
+  wheel.style.background=`conic-gradient(from ${-SEG/2}deg, ${stops})`;
+  wheel.replaceChildren();
+  PERS.forEach((p,i)=>{
+    const el=document.createElement("div");
+    el.className="seg-label";
+    const ang=i*SEG; // segment center angle from top
+    el.style.transform=`rotate(${ang}deg) translate(0,-118px) rotate(${-ang}deg) translate(-50%,-50%)`;
+    el.textContent=p.key;
+    wheel.appendChild(el);
+  });
+}
+buildWheel();
+
+let currentRot=0;
+function spin(){
+  beep(180,.5,"sawtooth");
+  const idx=Math.floor(Math.random()*N);
+  const turns=5+Math.floor(Math.random()*3);
+  // segment idx center sits at idx*SEG from top; rotate so it lands under top pointer
+  const target=360*turns - idx*SEG;
+  currentRot = target;
+  wheel.style.transform=`rotate(${currentRot}deg)`;
+  document.getElementById("spinBtn").disabled=true;
+  setTimeout(()=>{
+    beep(880,.12); setTimeout(()=>beep(1320,.18),90);
+    state.landedIdx=idx; state.qIdx=Math.floor(Math.random()*PERS[idx].qs.length); save();
+    renderS3();
+    document.getElementById("spinBtn").disabled=false;
+    // reset rotation base without visual jump for next spin
+    currentRot = currentRot % 360;
+    wheel.style.transition="none"; wheel.style.transform=`rotate(${currentRot}deg)`;
+    setTimeout(()=>wheel.style.transition="",30);
+  },4300);
+}
+
+// ---- 画面3描画 ----
+function renderS3(){
+  const p=PERS[state.landedIdx];
+  const st=document.getElementById("stamp");
+  st.textContent=p.stamp; st.style.color=p.color;
+  document.getElementById("question").textContent=p.qs[state.qIdx];
+  document.getElementById("answer").value="";
+  document.getElementById("tag3").textContent="困りごと："+state.trouble;
+  document.getElementById("prog3").textContent=`これまでの気づき：${state.answers.length}個`+(state.answers.length>=3?"　▶ そろそろまとめてもOK":"");
+  show("s3");
+}
+
+// ---- イベント ----
+document.getElementById("toWheel").onclick=()=>{
+  const t=document.getElementById("trouble").value.trim();
+  if(!t){ document.getElementById("trouble").focus(); beep(150,.15); return; }
+  state.trouble=t; save();
+  document.getElementById("tag2").textContent="困りごと："+t;
+  document.getElementById("prog2").textContent=`これまでの気づき：${state.answers.length}個`;
+  beep(660,.08);
+  show("s2");
+};
+document.getElementById("spinBtn").onclick=spin;
+document.getElementById("otherQ").onclick=()=>{
+  const p=PERS[state.landedIdx];
+  state.qIdx=(state.qIdx+1)%p.qs.length; save();
+  document.getElementById("question").textContent=p.qs[state.qIdx];
+  beep(520,.06);
+};
+function storeAnswer(){
+  const a=document.getElementById("answer").value.trim();
+  const p=PERS[state.landedIdx];
+  state.answers.push({v:p.key, q:p.qs[state.qIdx], a:a}); save();
+}
+document.getElementById("saveSpin").onclick=()=>{
+  storeAnswer(); beep(660,.08);
+  document.getElementById("tag2").textContent="困りごと："+state.trouble;
+  document.getElementById("prog2").textContent=`これまでの気づき：${state.answers.length}個`;
+  show("s2");
+};
+document.getElementById("toSummary").onclick=()=>{
+  if(document.getElementById("answer").value.trim()) storeAnswer();
+  renderS4();
+};
+document.getElementById("backToSpin").onclick=()=>show("s2");
+
+function renderS4(){
+  const list=document.getElementById("ansList");
+  list.replaceChildren();
+  if(state.answers.length===0){
+    const p=document.createElement("p"); p.style.cssText="font-size:14px;color:#777";
+    p.textContent="まだ気づきがありません。ガチャを回してみよう。"; list.appendChild(p);
+  } else {
+    state.answers.forEach((it,i)=>{
+      const lab=document.createElement("label"); lab.className="ans-item"+(state.selected===i?" sel":"");
+      const radio=document.createElement("input"); radio.type="radio"; radio.name="pick"; radio.checked=state.selected===i;
+      radio.onchange=()=>{ state.selected=i; save(); renderS4(); };
+      const wrap=document.createElement("div");
+      const v=document.createElement("div"); v.className="v"; v.textContent=it.v+"："+it.q;
+      const a=document.createElement("div"); a.className="a"; a.textContent=it.a||"";
+      wrap.appendChild(v); wrap.appendChild(a);
+      lab.appendChild(radio); lab.appendChild(wrap);
+      list.appendChild(lab);
+    });
+  }
+  show("s4");
+}
+document.getElementById("toFinal").onclick=()=>{
+  if(state.selected===null && state.answers.length>0){ beep(150,.15); return; }
+  const pick = state.selected!==null ? state.answers[state.selected] : null;
+  document.getElementById("fTry").value = pick && pick.a ? pick.a : "";
+  const d=new Date(); d.setDate(d.getDate()+3);
+  document.getElementById("fDate").value=d.toISOString().slice(0,10);
+  beep(660,.08);
+  show("s5");
+};
+document.getElementById("makeCard").onclick=()=>{
+  const tryv=document.getElementById("fTry").value.trim();
+  if(!tryv){ document.getElementById("fTry").focus(); beep(150,.15); return; }
+  const check=document.getElementById("fCheck").value.trim()||"（未設定）";
+  const date=document.getElementById("fDate").value||"（未設定）";
+  state.final={try:tryv,check:check,date:date}; save();
+  const fc=document.getElementById("finalCard");
+  fc.replaceChildren();
+  const rows=[["■ 困りごと",state.trouble],["■ 今日（か次）試すこと",tryv],["■ 効いたかの確認",check],["■ 結果を見る日",date]];
+  rows.forEach(r=>{ const h=document.createElement("h3"); h.textContent=r[0]; const pp=document.createElement("p"); pp.textContent=r[1]; fc.appendChild(h); fc.appendChild(pp); });
+  document.getElementById("cardOut").style.display="block";
+  beep(880,.12); setTimeout(()=>beep(1320,.2),100);
+  document.getElementById("cardOut").scrollIntoView({behavior:"smooth"});
+};
+document.getElementById("copyCard").onclick=()=>{
+  const f=state.final||{};
+  const txt=`【改善カード】\n困りごと：${state.trouble}\n試すこと：${f.try}\n確認：${f.check}\n結果を見る日：${f.date}`;
+  navigator.clipboard.writeText(txt).then(()=>{ const b=document.getElementById("copyCard"); b.textContent="✓ コピーした"; setTimeout(()=>b.textContent="📋 コピー",1500); });
+  beep(660,.08);
+};
+document.getElementById("restart").onclick=()=>{
+  if(!confirm("今の内容を消して、次の困りごとを始める？")) return;
+  state={trouble:"", answers:[], landedIdx:null, qIdx:0, selected:null, final:null}; save();
+  document.getElementById("trouble").value=""; document.getElementById("cardOut").style.display="none";
+  show("s1");
+};
+
+// 復帰：前回の途中の困りごとを戻す
+if(state.trouble){ document.getElementById("trouble").value=state.trouble; }
+</script>
+</body>
+</html>
